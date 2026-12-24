@@ -45,6 +45,7 @@ p{margin:0;max-width:62ch}button{font:inherit;color:inherit;cursor:pointer}
 #tags span.d{background:#0b62a0;color:#fff}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft)}
 #zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}#zoom button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:22px;line-height:1}
+#msg img{max-width:100%;border-radius:12px;margin-bottom:12px}#msg p{margin:auto}
 #card{position:absolute;left:12px;bottom:12px;width:min(370px,calc(100% - 24px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:16px;line-height:1.42}
 #card[hidden]{display:none}#card b{display:block;font-size:18px;padding-right:44px}#card small{font-size:14px;color:var(--soft);display:block;margin-bottom:4px}
 #card .x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;font-size:22px}
@@ -257,9 +258,20 @@ const items=[
 ];
 const by=Object.fromEntries(items.map(i=>[i.id,i]));
 
+/* ---------- Textos con los números del modelo (se escriben aunque no haya 3D) ---------- */
+const groups={silla:{n:'4 sillas',why:'Dos por lado. Las cabeceras quedan libres para llegar al balcón.'},repisa:{n:'3 repisas flotantes',why:'En columna sobre el muro del comedor, centradas con la mesa y la lámpara. La primera va a 1,50 m del suelo.'}};
+$('#moves').innerHTML=['mesa','librero','vitrina','c1','r1','comoda','buffet','tv','sofa','pleg','piso','fan'].map(id=>{const i=by[id],g=i.t?groups[i.t]:i;return`<li><button data-i="${id}"><b>${g.n}</b>${g.why}</button></li>`}).join('');
+$('#inv').innerHTML=[['sofa'],['buffet'],['tv'],['mesa'],['c1','4 sillas'],['librero'],['vitrina'],['comoda'],['r1','3 repisas flotantes'],['pleg'],['piso'],['fan']].map(([id,n])=>{const i=by[id];return`<tr><td>${n||i.n}</td><td>${i.s.map(v=>v.toFixed(2).replace('.',',')).join(' × ')}</td><td>${i.k}</td></tr>`}).join('')+'<tr><td>Lámpara de 4 focos</td><td>0,82 de largo</td><td>Estimado</td></tr><tr><td>Caja IKEA cerrada</td><td>1,10 × 0,72 × 0,10</td><td>Estimado</td></tr>';
+{const n=id=>box(id,by[id].now),q=id=>box(id,by[id].plan),lamp=1.31,g=[
+  ['Frente a las puertas del librero',n('pleg')[2]-n('librero')[3],W-q('librero')[1]],
+  ['Entre la vitrina y el sofá',n('sofa')[2]-n('vitrina')[3],q('sofa')[2]-q('vitrina')[3]],
+  ['Paso a la terraza, entre sofá y buffet',n('buffet')[0]-n('sofa')[1],q('buffet')[0]-q('sofa')[1]],
+  ['Al lado de la mesa, hacia el muro',n('pleg')[0]-n('mesa')[1],W-q('mesa')[1]]],mx=3;
+ $('#gaps').innerHTML=g.map(([t,a,b])=>`<div><h3>${t}</h3>${[['Hoy',a,''],['Propuesta',b,'p']].map(([l,v,c])=>`<div class="r ${c}"><span>${l}</span><span class="t"><i style="width:${v/mx*72}%"></i>${cm(v)}</span></div>`).join('')}</div>`).join('')}
+
 /* ---------- Escena ---------- */
 const stage=$('#stage'),scene=new T.Scene();let R;
-try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){$('#msg').textContent='Este navegador no puede mostrar 3D. Abre la página en otro navegador.';throw e}
+try{R=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){$('#msg').innerHTML='<div><img src="preview.jpg" alt="Maqueta de la sala con la propuesta" onerror="this.remove()"><p>Este navegador no muestra 3D. Ábrela en Chrome o Safari para girarla.</p></div>';$('#zoom').remove();throw e}
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 stage.prepend(R.domElement);$('#msg').remove();
 const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
@@ -318,7 +330,7 @@ function rects(it,p=it.pos){const[x,y,a]=p;if(it.id==='pleg'&&p===it.pos)return[
   const c=Math.round(a/90)*Math.PI/2,co=Math.round(Math.cos(c)),si=Math.round(Math.sin(c));
   const loc=it.id==='sofa'?[[-1.125,1.125,-.74,.21],[-1.125,-.275,.21,.74]]:[[-it.s[0]/2,it.s[0]/2,-it.s[1]/2,it.s[1]/2]];
   return loc.map(([u0,u1,v0,v1])=>{const pts=[[u0,v0],[u1,v1]].map(([u,v])=>[x+co*u+si*v,y+si*u-co*v]);return[Math.min(pts[0][0],pts[1][0]),Math.max(pts[0][0],pts[1][0]),Math.min(pts[0][1],pts[1][1]),Math.max(pts[0][1],pts[1][1])]})}
-const box=(id,p)=>{const r=rects(by[id],p);return[Math.min(...r.map(q=>q[0])),Math.max(...r.map(q=>q[1])),Math.min(...r.map(q=>q[2])),Math.max(...r.map(q=>q[3]))]};
+function box(id,p){const r=rects(by[id],p);return[Math.min(...r.map(q=>q[0])),Math.max(...r.map(q=>q[1])),Math.min(...r.map(q=>q[2])),Math.max(...r.map(q=>q[3]))]}
 function clash(it){if(it.on||it.wall||it.off)return null;const e=.012;for(const o of items){if(o===it||o.on||o.wall||o.off||(it.t==='silla'&&o.id==='mesa')||(o.t==='silla'&&it.id==='mesa'))continue;
   for(const a of rects(it))for(const b of rects(o))if(a[0]<b[1]-e&&a[1]>b[0]+e&&a[2]<b[3]-e&&a[3]>b[2]+e)return o}return null}
 function dims(){const v=box('vitrina'),c=box('c2'),s=box('sofa'),b=box('buffet'),r=box('c4'),m=box('mesa'),y=by.tv.pos[1];
@@ -376,17 +388,6 @@ const up=e=>{ptr.delete(e.pointerId);if(start&&e.type==='pointerup'){const h=hit
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const zoom=f=>{ct=null;if(cs.eye)cs.fov=Math.min(85,Math.max(25,cs.fov*f));else{cs.moved=1;const m=preset(view==='top'?'top':'iso').r;cs.r=Math.min(m*1.5,Math.max(m*.18,cs.r*f))}dirty=true};
 cv.addEventListener('wheel',e=>{if(!hot&&!e.ctrlKey)return;e.preventDefault();zoom(Math.exp(e.deltaY*.0011))},{passive:false});
-
-/* ---------- Textos con los números del modelo ---------- */
-const groups={silla:{n:'4 sillas',why:'Dos por lado. Las cabeceras quedan libres para llegar al balcón.'},repisa:{n:'3 repisas flotantes',why:'En columna sobre el muro del comedor, centradas con la mesa y la lámpara. La primera va a 1,50 m del suelo.'}};
-$('#moves').innerHTML=['mesa','librero','vitrina','c1','r1','comoda','buffet','tv','sofa','pleg','piso','fan'].map(id=>{const i=by[id],g=i.t?groups[i.t]:i;return`<li><button data-i="${id}"><b>${g.n}</b>${g.why}</button></li>`}).join('');
-$('#inv').innerHTML=[['sofa'],['buffet'],['tv'],['mesa'],['c1','4 sillas'],['librero'],['vitrina'],['comoda'],['r1','3 repisas flotantes'],['pleg'],['piso'],['fan']].map(([id,n])=>{const i=by[id];return`<tr><td>${n||i.n}</td><td>${i.s.map(v=>v.toFixed(2).replace('.',',')).join(' × ')}</td><td>${i.k}</td></tr>`}).join('')+'<tr><td>Lámpara de 4 focos</td><td>0,82 de largo</td><td>Estimado</td></tr><tr><td>Caja IKEA cerrada</td><td>1,10 × 0,72 × 0,10</td><td>Estimado</td></tr>';
-{const n=id=>box(id,by[id].now),q=id=>box(id,by[id].plan),lamp=1.31,g=[
-  ['Frente a las puertas del librero',n('pleg')[2]-n('librero')[3],W-q('librero')[1]],
-  ['Entre la vitrina y el sofá',n('sofa')[2]-n('vitrina')[3],q('sofa')[2]-q('vitrina')[3]],
-  ['Paso a la terraza, entre sofá y buffet',n('buffet')[0]-n('sofa')[1],q('buffet')[0]-q('sofa')[1]],
-  ['Al lado de la mesa, hacia el muro',n('pleg')[0]-n('mesa')[1],W-q('mesa')[1]]],mx=3;
- $('#gaps').innerHTML=g.map(([t,a,b])=>`<div><h3>${t}</h3>${[['Hoy',a,''],['Propuesta',b,'p']].map(([l,v,c])=>`<div class="r ${c}"><span>${l}</span><span class="t"><i style="width:${v/mx*72}%"></i>${cm(v)}</span></div>`).join('')}</div>`).join('')}
 
 /* ---------- Botones ---------- */
 function setMode(m){if(m===mode&&!anim)return;mode=m;$('#b-now').setAttribute('aria-pressed',m==='now');$('#b-plan').setAttribute('aria-pressed',m==='plan');select(null);const to=m==='plan'?1:0;if(calm){mix=to;layout();drawDims()}else anim={from:mix,to,k:0};drawDims()}

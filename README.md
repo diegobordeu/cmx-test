@@ -2,7 +2,7 @@
 
 Modelo 3D interactivo de una sala con comedor: cómo está hoy y cómo quedaría.
 
-**Ver:** https://diegobordeu.github.io/sala-comedor-3d/
+**Ver:** https://diegobordeu.github.io/cmx-test/
 
 ![Vista previa](preview.jpg)
 
